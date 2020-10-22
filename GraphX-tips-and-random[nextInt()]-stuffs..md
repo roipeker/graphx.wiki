@@ -185,8 +185,40 @@ And every time it requests a new "frame" you will get a notification through `st
 
 So, if you wanna move a red box on the screen from left to right with GraphX™:
 
-_/// to be continued._
+```dart
+@override
+void ready() {
+  super.ready();
 
+  /// starts the Ticker, required for onEnterFrame()
+  owner.core.resumeTicker();
+
+  /// clips the stage area.
+  stage.maskBounds = true;
+
+  var box = Shape();
+  addChild(box);
+
+  /// drawing api to make a red square, 30x30 points.
+  box.graphics.beginFill(0xff0000).drawRect(0, 0, 30, 30).endFill();
+
+  /// position the box at x=10, y=100.
+  box.setPosition(10, 100);
+  stage.onEnterFrame.add(() {
+    /// every frame (~16ms), increase by 2 points the position
+    /// of the box in the X axis, would be like doing `Positioned(left+:2)`
+    /// if it "exists"
+    box.x += 2;
+
+    /// if we go beyond our stage bounds, move the box back to the start...
+    if (box.x > stage.stageWidth) {
+      box.x = -box.width;
+    }
+  });
+```
+
+
+_/// to be continued._
 
 ***
 
