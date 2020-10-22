@@ -1,16 +1,16 @@
 #### intro
-This is my first time doing wikis, so please, bare with me, I will try to organise things later as the lib shapes itself. For now, we will use this section to add random tips about the progress of GraphX™.
+This is my first time doing wikis, so please, bear with me, I will try to organize things later as the lib takes shape. For now, we will use this section to add random tips about the progress of GraphX™.
 
 ## GraphX™ general tips:
 
 In order to "compose" complex graphics scenes, we might wanna split up our GraphX™ code a little. 
 
-If you ever played with **Flash** (meaning ActionScript 3.0 code) in the past, and did some custom code outside the Flash/Animate IDE, you probably remember that you had to `extend Sprite` or some other `DisplayObject` if you wanted to create reusable components. In order to be faithful to that philosophy, GraphX™ encourages the same approach. 
-So, you can think of it, as creating a `Stateless` or `StatefulWidget` in your Flutter code, to encapsulate your UI. Yet, GraphX™ doesn't "rebuild" those DisplayObject Instances in every frame, so it follows a more classical **imperative paradigm**... is also imperative to clarify this now :) , as might lead to memory leaks easily if you create new instances on every "enterFrame".
+If you ever played with **Flash** (meaning, ActionScript 3.0 code) in the past, and did some custom code outside the Flash/Animate IDE, you probably remember that you had to `extend Sprite` or some other `DisplayObject` if you wanted to create reusable components. In order to be faithful to that philosophy, GraphX™ encourages the same approach. 
+So, you can think of it, as creating a `Stateless` or `StatefulWidget` in your Flutter code, to encapsulate your UI. Yet, GraphX™ doesn't "rebuild" those DisplayObject Instances in every frame, so it follows a more classical **imperative paradigm**... it is also imperative to clarify this now :) , as might lead to memory leaks easily if you create new instances on every "enterFrame".
 
-So, let's see how to make a custom (simple) button, let's use Primary Button in [Windows Fluent UI](https://developer.microsoft.com/en-us/fluentui#/), with GraphX™ (in it's current dev state):
+Let's now see how to make a custom (simplistic) button by using the "Primary Button" design in [Windows Fluent UI](https://developer.microsoft.com/en-us/fluentui#/), with GraphX™ (in it's current dev state):
 
-First let's create a Scene, the starting point of our display list:
+First, let's create a Scene, the starting point of our display list:
 
 ```dart
 class MyButtonDemoScene extends RootScene {
@@ -38,10 +38,10 @@ class MyButtonDemoScene extends RootScene {
 ....
 ```
 
-If you wanna setup any "initial" property for the SceneController or the ScenePainter, you should do it overriding the init() method.
-You might initialise some objects there as well, if u want, but if you need access to the "stage" or the size of the current scene, you must wait for the `ready()` state. It will be called on the first frame, as soon as the "root" scene is added to the stage. It's the safest place to start your GraphX™ code.
+If you wanna setup any "initial" property for the `SceneController` or the `ScenePainter`, you should do it by overriding the `init()` method.
+You might initialise some objects there as well, if u want, but if you need access to the `stage` or the size of the current scene, you must wait for the `ready()` state. It will be called on the first frame, as soon as the `root` scene gets added to the `stage`. It's the safest place to start your GraphX™ code.
 
-Now let's see our button code:
+Now, take a look at our button code:
 
 ```dart
 class MyButton extends Sprite {
@@ -132,21 +132,29 @@ class MyButton extends Sprite {
 }
 ```
 
-It might look overcomplicated maybe, coming from the Widgets world, but it give you some hints of GraphX™ lifecycle:
+It might seem overcomplicated, coming from the Widgets world, but it give you some hints of GraphX™ lifecycle:
 
-As we add a child into the button (the `StaticText`), we need to use a `DisplayObjectContainer`, but as it's an abstract class, we will use a sub class of it, `Sprite()`.
+As we add a child (the `StaticText`) into the button, we need to use a `DisplayObjectContainer`, but as it's an abstract class, we will use a subclass of it, `Sprite()`.
 
 > NOTE:
-The rendering pipeline happens from the `Stage` down to all the DisplayObjects... Therefore, a DisplayObject needs to be present in a child that it's on the Stage to render something on the screen!
+The rendering pipeline starts from the `Stage` down to the "display list tree", composed by `DisplayObject`s subclasses... Therefore, any `DisplayObject` needs to exists as a child, or descendant, of any other `DisplayObject` that is on the Stage to render something on the screen!
 
-As we are building a button, we need access to some touch/mouse input.
-In GraphX™, currently, the only way to access that, is through the Stage... so, if we wanna listen to mouse events, we need to be on the stage first. Thankfully, every `DisplayObject` has a set of "signals" that can notify you about things.
 
-> NOTE: I choose the concept of **signal callbacks**, cause it's simpler, easier to implement, much more memory friendly, and easier to understand, compared to the original `EventDispatcher` system in AS3.0, which can bubble events through the display list, stop subscriptions, etc... but it always brought some performance hit with it.
+As your initial class extends `RootScene` (which extends `Sprite`), that's the first child of the `stage`. So the hierarchy in this case will be:
+```
+.stage             # Stage
+└── root           # RootScene (your entry point class)     
+    └── button     # MyButton   
+```
 
-A DisplayObject can "dispatch" some states like `onAdded`, `onAddedToStage`, `onRemoved`, `onRemovedFromStage` ... So, in order to be "self notified" of when it gets added to the stage to listen for mouse inputs, we use `onAddedToStage.add( myCallback )`.
+As we are building a button, we need access to some touch/mouse input, and that's what `stage.pointer` provides.
+In GraphX™, the only way to access that now is through the `Stage`. So, if we wanna listen to `pointer` events, we need to be on the `stage` first. Thankfully, every `DisplayObject` has a set of "signals" that can notify you about things.
 
-the `Sprite` has no idea you are subscribing to some listener, that's why is a good idea here, to also listen when we get removedFromStage, so we can "remove" the signal subscription from `pointer.onDown`. As you see we used `onRemovedFromStage.addOnce(()=> )` for that, that will call the function once, and remove it from memory. Is a pattern that repeats with the *pointer signals* as well, in order for a "mouse up" to exists, there must be a "mouse down" before... So the same `addOnce` concept is used there.
+> NOTE: I choose the concept of **signal callbacks**, because it's simpler, easier to implement, potentially much more memory friendly (lazy instantiation), and easier to understand compared to the original `EventDispatcher` system in AS3.0, which can bubble events through the display list, stop subscriptions, etc... but it always brought some performance hit with it.
+
+A `DisplayObject` can "dispatch" some signal states like `onAdded`, `onAddedToStage`, `onRemoved`, `onRemovedFromStage` ... So, in order to be "self notified" of when it gets added to the stage to listen for mouse inputs, we use `onAddedToStage.add( myCallback )`.
+
+The `object` has no idea you are subscribing to some listener, that's why is a good idea here to also listen when we get `removedFromStage`, so we can remove the signal subscription from `stage.pointer.onDown`. As you see, we used `onRemovedFromStage.addOnce(()=> )` for that, which will call the function _once_, and remove it from memory. It is a common behaviour that gets repeated with the *pointer signals* as well. In order for a _"mouse up"_ to exist, there must be a _"mouse down"_ before... So the same `addOnce()` concept is used there.
 
 One thing to notice in the demo code:
 ```dart
@@ -154,16 +162,16 @@ void draw() {
 if (inStage) stage.scene.requestRepaint();
 ```
 
-We are manually requesting a new frame to Flutter/SKIA, if you check Flutter's "performance overlay" you will see the ticker is not running, but only when we request a new frame. This gives GraphX™ a powerful flexibility to control how and when you screen get refreshed. With a proper usage (and maybe some custom APIs in the future, as GraphX™ becomes "smarter") it will help great deal to improve performance, save battery life and CPU cycles.
+We are manually requesting a new frame to Flutter/SKIA, if you check [Flutter's Performance Overlay](https://flutter.dev/docs/perf/rendering/ui-performance), you will see the ticker is not running, but only when we request a new frame. This gives GraphX™ a powerful flexibility to control how and when you screen get refreshed. With a proper usage (and maybe some custom APIs in the future, as GraphX™ becomes "smarter") it will help greatly to improve performance, save battery life and CPU cycles.
 
 ### the ticking frame
 
-GraphX™ goal is to simplify your code for `Canvas` drawing, but, as we saw, it gives you other features, like auto `Ticker` creation.
+GraphX™ aims at simplifying your code for `Canvas` drawing, but, as we've seen, it gives you other small features like auto `Ticker` creation.
 You probably know what `Ticker` is in Flutter. You probably used `SingleTickerProviderStateMixin` more than once in your `State` classes for an `AnimationController` or as a `vsync: this` argument for a `TabController`.
-Well, Ticker is the object that Flutter provides you to control when to update something on screen.
+Well, `Ticker` is the object that _Flutter_ provides you to control WHEN to update something on screen.
 Internally it uses `SchedulerBinding.instance`, the layer that communicates directly with the low level `dart:window`. And it's what GraphX™ uses to *request Frames* ... like an `AnimationController` without `duration` bounds.
 
-To tell our scene that needs to _redraw_ on each frame (60 frames per second). We need to set it up in our `SceneController.config`:
+To tell our scene that it needs to _re-paint_ on each frame (60 frames per second), we need to set it up in our `SceneController.config`:
 
 ```dart
 @override
@@ -173,6 +181,7 @@ init(){
 ```
 
 That will create a `Ticker` for you, but it will not start it.
+
 If you wanna control the `Ticker` you can access it through:
 
 ```dart
@@ -181,7 +190,7 @@ If you wanna control the `Ticker` you can access it through:
     owner.core.pauseTicker()
 ```
 
-And every time it requests a new "frame" you will get a notification through `stage.onEnterFrame(callback)`, is that simple.
+And every time it requests a new "frame" you will get a notification through `stage.onEnterFrame(callback)`. It is **that simple**.
 
 So, if you wanna move a red box on the screen from left to right with GraphX™:
 
@@ -226,7 +235,7 @@ _/// to be continued._
 
 ### text rendering
 
-`StaticText` is the current way to deal with SKIA Text, and it's a `DisplayObject` so it inherits all the usual transformation properties.
-As `flutter` and `dart:ui` packages share several classes names (like `TextStyle`), we will try to create some custom types, like `TextFormat`, to avoid potential conflicts in the future, and keep the API more separated. But for the meantime, this is how we deal with Texts in GraphX™.
+`StaticText` is the current way to deal with SKIA Text, and it's a `DisplayObject`, so it inherits all the usual transformation properties.
+As `flutter` and `dart:ui` packages share several classes names (like `TextStyle`), we will try to create some custom types, like `TextFormat` to avoid potential conflicts in the future, and to keep the API more separated. But in the meantime, this is how we deal with Texts in GraphX™.
 
-/// to be continued.
+_/// to be continued._
